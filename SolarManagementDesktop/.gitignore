@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+log_*.txt
+users.txt
+customers.txt
+products.txt
+orders.txt
+Customer_List.txt
