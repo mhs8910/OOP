@@ -24,7 +24,7 @@ namespace SolarManagement
 
             welcomeLabel.Text = $"Welcome, {_user.Name}!";
             userMetaLabel.Text = $"Phone: {_user.Phone}  |  Role: {_user.Role}";
-            statusLabel.Text = $"Ready | Logged in as Customer ({_user.Username})";
+            statusLabel.Text = $"Ready | SQL Server ({DatabaseHelper.DatabaseName}) | Logged in as Customer ({_user.Username})";
             myOrdersGroup.Text = $"My Orders (Phone: {_user.Phone})";
 
             Theme.StyleNavButton(navEstimatorBtn, true);

@@ -57,20 +57,10 @@ namespace SolarManagement
             return null;
         }
 
-        // Removes the customer from the list and writes the list back to the file.
+        // Removes the customer from the database by phone number.
         public bool DeleteCustomerByPhone(string phone)
         {
-            List<Customer> customers = _repository.GetAll();
-            for (int i = 0; i < customers.Count; i++)
-            {
-                if (customers[i].Phone == phone)
-                {
-                    customers.RemoveAt(i);
-                    _repository.SaveAll(customers);
-                    return true;
-                }
-            }
-            return false;
+            return _repository.DeleteByPhone(phone);
         }
 
         public void ExportCustomers()

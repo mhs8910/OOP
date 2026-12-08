@@ -1,60 +1,52 @@
 using System.Collections.Generic;
-using System.IO;
 
 namespace SolarManagement
 {
-    // DATA ACCESS LAYER: inventory (products.txt).
+    // DATA ACCESS LAYER: inventory (SQL Server dbo.Products).
     public class ProductRepository : BaseRepository
     {
-        public ProductRepository() : base("products.txt")
-        {
-            // First run: create the file with the 5 sample products.
-            if (!File.Exists(FilePath))
-            {
-                SaveAll(GetDefaultProducts());
-            }
-        }
-
         public void Save(Product product)
         {
-            AppendLine(product.ToString());
+            const string sql = @"
+INSERT INTO dbo.Products (Name, Description, Quantity, Price)
+VALUES (@Name, @Description, @Quantity, @Price);";
+
+            ExecuteNonQuery(sql, cmd =>
+            {
+                cmd.Parameters.AddWithValue("@Name", product.Name);
+                cmd.Parameters.AddWithValue("@Description", product.Description);
+                cmd.Parameters.AddWithValue("@Quantity", product.Quantity);
+                cmd.Parameters.AddWithValue("@Price", product.Price);
+            });
         }
 
-        public void SaveAll(List<Product> products)
+        public bool ReduceStock(string productName, int quantity)
         {
-            List<string> lines = new List<string>();
-            for (int i = 0; i < products.Count; i++)
+            const string sql = @"
+UPDATE dbo.Products
+SET Quantity = Quantity - @Qty
+WHERE LOWER(Name) = LOWER(@Name) AND Quantity >= @Qty;";
+
+            int rows = ExecuteNonQuery(sql, cmd =>
             {
-                lines.Add(products[i].ToString());
-            }
-            WriteLines(lines);
+                cmd.Parameters.AddWithValue("@Name", productName);
+                cmd.Parameters.AddWithValue("@Qty", quantity);
+            });
+            return rows > 0;
         }
 
         public List<Product> GetAll()
         {
-            List<Product> products = new List<Product>();
-            List<string> lines = ReadLines();
+            const string sql = @"
+SELECT Name, Description, Quantity, Price
+FROM dbo.Products
+ORDER BY Id;";
 
-            for (int i = 0; i < lines.Count; i++)
-            {
-                string[] parts = lines[i].Split('|');
-                if (parts.Length == 4 && int.TryParse(parts[2], out int value2) && int.TryParse(parts[3], out int value3))
-                {
-                    products.Add(new Product(parts[0], parts[1], value2, value3));
-                }
-            }
-            return products;
-        }
-
-        private List<Product> GetDefaultProducts()
-        {
-            List<Product> products = new List<Product>();
-            products.Add(new Product("Longi Solar Panel 550W", "High efficiency mono-crystalline solar panel", 50, 550));
-            products.Add(new Product("Huawei Inverter 5KW", "Hybrid inverter for residential system", 10, 5000));
-            products.Add(new Product("Lithium Battery 100Ah", "Deep cycle energy storage battery", 20, 10000));
-            products.Add(new Product("Mounting Structure Kit", "Aluminum rooftop mounting system", 100, 15000));
-            products.Add(new Product("DC Solar Cable 6mm", "UV resistant solar cable", 25, 200));
-            return products;
+            return ExecuteQuery(sql, reader => new Product(
+                reader.GetString(0),
+                reader.GetString(1),
+                reader.GetInt32(2),
+                reader.GetInt32(3)));
         }
     }
 }

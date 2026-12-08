@@ -114,7 +114,7 @@ namespace SolarManagement
             this.statusStrip.Dock = DockStyle.Bottom;
             this.statusStrip.SizingGrip = false;
             this.statusLabel.ForeColor = Color.FromArgb(100, 116, 139);
-            this.statusLabel.Text = "Ready | Role: Customer";
+            this.statusLabel.Text = "Ready | SQL Server (SolarManagementDB) | Role: Customer";
 
             // sidebarTitleLabel
             this.sidebarTitleLabel.Dock = DockStyle.Top;

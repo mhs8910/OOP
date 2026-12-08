@@ -17,7 +17,7 @@ namespace SolarManagement
             _isLoggingOut = false;
 
             userInfoLabel.Text = $"Logged in as: {_admin.Name} ({_admin.Role})";
-            statusLabel.Text = $"Ready | Storage: Local File System | Role: {_admin.Role}";
+            statusLabel.Text = $"Ready | Storage: SQL Server ({DatabaseHelper.DatabaseName}) | Role: {_admin.Role}";
 
             Theme.StyleNavButton(navLogoutBtn, false);
             navLogoutBtn.ForeColor = System.Drawing.Color.FromArgb(252, 165, 165);

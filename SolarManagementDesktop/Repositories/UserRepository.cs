@@ -1,40 +1,41 @@
 using System.Collections.Generic;
-using System.IO;
 
 namespace SolarManagement
 {
-    // DATA ACCESS LAYER: login accounts (users.txt).
+    // DATA ACCESS LAYER: login accounts (SQL Server dbo.Users).
     public class UserRepository : BaseRepository
     {
-        public UserRepository() : base("users.txt")
-        {
-            // First run: create the file with the default admin account.
-            if (!File.Exists(FilePath))
-            {
-                Save(new User("Administrator", "03000000000", "admin@solar.com",
-                              "admin", "123", "Admin"));
-            }
-        }
-
         public void Save(User user)
         {
-            AppendLine(user.ToString());
+            const string sql = @"
+INSERT INTO dbo.Users (Name, Phone, Email, Username, Password, Role)
+VALUES (@Name, @Phone, @Email, @Username, @Password, @Role);";
+
+            ExecuteNonQuery(sql, cmd =>
+            {
+                cmd.Parameters.AddWithValue("@Name", user.Name);
+                cmd.Parameters.AddWithValue("@Phone", user.Phone);
+                cmd.Parameters.AddWithValue("@Email", user.Email);
+                cmd.Parameters.AddWithValue("@Username", user.Username);
+                cmd.Parameters.AddWithValue("@Password", user.Password);
+                cmd.Parameters.AddWithValue("@Role", user.Role);
+            });
         }
 
         public List<User> GetAll()
         {
-            List<User> users = new List<User>();
-            List<string> lines = ReadLines();
+            const string sql = @"
+SELECT Name, Phone, Email, Username, Password, Role
+FROM dbo.Users
+ORDER BY Id;";
 
-            for (int i = 0; i < lines.Count; i++)
-            {
-                string[] parts = lines[i].Split('|');
-                if (parts.Length == 6)
-                {
-                    users.Add(new User(parts[0], parts[1], parts[2], parts[3], parts[4], parts[5]));
-                }
-            }
-            return users;
+            return ExecuteQuery(sql, reader => new User(
+                reader.GetString(0),
+                reader.GetString(1),
+                reader.GetString(2),
+                reader.GetString(3),
+                reader.GetString(4),
+                reader.GetString(5)));
         }
     }
 }

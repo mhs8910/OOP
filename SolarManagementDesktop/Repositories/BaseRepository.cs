@@ -1,42 +1,57 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
+using Microsoft.Data.SqlClient;
 
 namespace SolarManagement
 {
-    // BASE CLASS for every repository. It holds the shared file code,
-    // so the other repositories INHERIT it instead of repeating it.
+    // BASE CLASS for every SQL Server repository.
+    // Provides shared connection creation and parameterized query/command helpers.
     public class BaseRepository
     {
-        public string FilePath;
-
-        public BaseRepository(string filePath)
+        protected SqlConnection CreateConnection()
         {
-            FilePath = filePath;
+            return DatabaseHelper.GetConnection();
         }
 
-        // Reads every non-empty line of the file into a list.
-        public List<string> ReadLines()
+        protected int ExecuteNonQuery(string sql, Action<SqlCommand> bindParams = null)
         {
-            List<string> lines = new List<string>();
-
             try
             {
-                if (!File.Exists(FilePath))
+                using (SqlConnection conn = CreateConnection())
                 {
-                    return lines;
-                }
-
-                using (StreamReader reader = new StreamReader(FilePath))
-                {
-                    string line = reader.ReadLine();
-                    while (line != null)
+                    conn.Open();
+                    using (SqlCommand cmd = new SqlCommand(sql, conn))
                     {
-                        if (line != "")
+                        bindParams?.Invoke(cmd);
+                        return cmd.ExecuteNonQuery();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Log(ex);
+                throw;
+            }
+        }
+
+        protected List<T> ExecuteQuery<T>(string sql, Func<SqlDataReader, T> mapRow, Action<SqlCommand> bindParams = null)
+        {
+            List<T> results = new List<T>();
+            try
+            {
+                using (SqlConnection conn = CreateConnection())
+                {
+                    conn.Open();
+                    using (SqlCommand cmd = new SqlCommand(sql, conn))
+                    {
+                        bindParams?.Invoke(cmd);
+                        using (SqlDataReader reader = cmd.ExecuteReader())
                         {
-                            lines.Add(line);
+                            while (reader.Read())
+                            {
+                                results.Add(mapRow(reader));
+                            }
                         }
-                        line = reader.ReadLine();
                     }
                 }
             }
@@ -45,44 +60,7 @@ namespace SolarManagement
                 Logger.Log(ex);
                 throw;
             }
-            return lines;
-        }
-
-        // Adds one line at the end of the file.
-        public void AppendLine(string line)
-        {
-            try
-            {
-                using (StreamWriter writer = new StreamWriter(FilePath, true))
-                {
-                    writer.WriteLine(line);
-                }
-            }
-            catch (Exception ex)
-            {
-                Logger.Log(ex);
-                throw;
-            }
-        }
-
-        // Replaces the whole file with the given lines.
-        public void WriteLines(List<string> lines)
-        {
-            try
-            {
-                using (StreamWriter writer = new StreamWriter(FilePath, false))
-                {
-                    for (int i = 0; i < lines.Count; i++)
-                    {
-                        writer.WriteLine(lines[i]);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Logger.Log(ex);
-                throw;
-            }
+            return results;
         }
     }
 }

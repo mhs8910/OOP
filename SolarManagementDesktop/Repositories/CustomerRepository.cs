@@ -1,51 +1,58 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 
 namespace SolarManagement
 {
-    // DATA ACCESS LAYER: customer records (customers.txt).
+    // DATA ACCESS LAYER: customer records (SQL Server dbo.Customers + TXT export).
     public class CustomerRepository : BaseRepository
     {
-        public CustomerRepository() : base("customers.txt")
-        {
-            // First run: create the file with the 3 sample customers.
-            if (!File.Exists(FilePath))
-            {
-                SaveAll(GetDefaultCustomers());
-            }
-        }
-
         public void Save(Customer customer)
         {
-            AppendLine(customer.ToString());
+            const string sql = @"
+INSERT INTO dbo.Customers
+    (Name, Phone, Email, Address, SystemType, InverterCapacity, SolarPanels, SystemCapacity, ProjectPrice)
+VALUES
+    (@Name, @Phone, @Email, @Address, @SystemType, @InverterCapacity, @SolarPanels, @SystemCapacity, @ProjectPrice);";
+
+            ExecuteNonQuery(sql, cmd =>
+            {
+                cmd.Parameters.AddWithValue("@Name", customer.Name);
+                cmd.Parameters.AddWithValue("@Phone", customer.Phone);
+                cmd.Parameters.AddWithValue("@Email", customer.Email);
+                cmd.Parameters.AddWithValue("@Address", customer.Address);
+                cmd.Parameters.AddWithValue("@SystemType", customer.SystemType);
+                cmd.Parameters.AddWithValue("@InverterCapacity", customer.InverterCapacity);
+                cmd.Parameters.AddWithValue("@SolarPanels", customer.SolarPanels);
+                cmd.Parameters.AddWithValue("@SystemCapacity", customer.SystemCapacity);
+                cmd.Parameters.AddWithValue("@ProjectPrice", customer.ProjectPrice);
+            });
         }
 
-        public void SaveAll(List<Customer> customers)
+        public bool DeleteByPhone(string phone)
         {
-            List<string> lines = new List<string>();
-            for (int i = 0; i < customers.Count; i++)
-            {
-                lines.Add(customers[i].ToString());
-            }
-            WriteLines(lines);
+            const string sql = "DELETE FROM dbo.Customers WHERE Phone = @Phone;";
+            int rows = ExecuteNonQuery(sql, cmd => cmd.Parameters.AddWithValue("@Phone", phone));
+            return rows > 0;
         }
 
         public List<Customer> GetAll()
         {
-            List<Customer> customers = new List<Customer>();
-            List<string> lines = ReadLines();
+            const string sql = @"
+SELECT Name, Phone, Email, Address, SystemType, InverterCapacity, SolarPanels, SystemCapacity, ProjectPrice
+FROM dbo.Customers
+ORDER BY Id;";
 
-            for (int i = 0; i < lines.Count; i++)
-            {
-                string[] parts = lines[i].Split('|');
-                if (parts.Length == 9 && int.TryParse(parts[7], out int value7) && int.TryParse(parts[8], out int value8))
-                {
-                    Customer customer = new Customer(parts[0], parts[1], parts[2], parts[3],
-                        parts[4], parts[5], parts[6], value7, value8);
-                    customers.Add(customer);
-                }
-            }
-            return customers;
+            return ExecuteQuery(sql, reader => new Customer(
+                reader.GetString(0),
+                reader.GetString(1),
+                reader.GetString(2),
+                reader.GetString(3),
+                reader.GetString(4),
+                reader.GetString(5),
+                reader.GetString(6),
+                reader.GetInt32(7),
+                reader.GetInt32(8)));
         }
 
         // Writes a nicely formatted report to Customer_List.txt or a custom path.
@@ -82,24 +89,11 @@ namespace SolarManagement
                     }
                 }
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 Logger.Log(ex);
                 throw;
             }
-        }
-
-        // Sample data from the original C++ program.
-        private List<Customer> GetDefaultCustomers()
-        {
-            List<Customer> customers = new List<Customer>();
-            customers.Add(new Customer("Ali Khan", "03001234567", "ali.khan@gmail.com",
-                "Lahore, Johar Town", "Residential", "5KW", "Longi Solar Panel 550W", 5, 60500));
-            customers.Add(new Customer("Usman Tariq", "03114567890", "usman.tariq@yahoo.com",
-                "Faisalabad, Madina Town", "Commercial", "10KW", "Trina Solar Panel 450W", 10, 120450));
-            customers.Add(new Customer("Hassan Raza", "03331234567", "hassan.raza@gmail.com",
-                "Sheikhupura, City Center", "Industrial", "20kw", "Jinko Solar Panel 400W", 20, 240350));
-            return customers;
         }
     }
 }

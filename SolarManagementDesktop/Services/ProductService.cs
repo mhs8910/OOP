@@ -83,30 +83,15 @@ namespace SolarManagement
             return result;
         }
 
-        // Reduces the stock of one product and saves the inventory file.
+        // Reduces the stock of one product directly in SQL Server.
         public bool ReduceStock(string productName, int quantity)
         {
-            if (quantity <= 0)
+            if (quantity <= 0 || string.IsNullOrWhiteSpace(productName))
             {
                 return false;
             }
 
-            List<Product> products = _repository.GetAll();
-            for (int i = 0; i < products.Count; i++)
-            {
-                if (products[i].Name.ToLower() == productName.ToLower())
-                {
-                    if (products[i].Quantity < quantity)
-                    {
-                        return false;
-                    }
-
-                    products[i].Quantity = products[i].Quantity - quantity;
-                    _repository.SaveAll(products);
-                    return true;
-                }
-            }
-            return false;
+            return _repository.ReduceStock(productName, quantity);
         }
     }
 }

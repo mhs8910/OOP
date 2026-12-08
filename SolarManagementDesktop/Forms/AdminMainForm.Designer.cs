@@ -69,7 +69,7 @@ namespace SolarManagement
             // statusLabel
             this.statusLabel.ForeColor = Color.FromArgb(100, 116, 139);
             this.statusLabel.Name = "statusLabel";
-            this.statusLabel.Text = "Ready | Storage: Local File System | Role: Admin";
+            this.statusLabel.Text = "Ready | Storage: SQL Server (SolarManagementDB) | Role: Admin";
 
             // sidebarTitlePanel
             this.sidebarTitlePanel.BackColor = Color.FromArgb(27, 42, 74);
